@@ -8,7 +8,12 @@ import {
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
+import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -27,13 +32,15 @@ import {
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
-import { useProjects } from "../../state/entities";
+import { useProjects, useQuietThreadShellSelector } from "../../state/entities";
 import { useProjectIconFallbacks } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
+import { canMoveThreadWorkspaceAtom, openThreadWorkspaceDialog } from "../../state/threadWorkspace";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { primaryServerKeybindingsAtom } from "../../state/server";
@@ -84,6 +91,46 @@ function resolveRenameCommit(input: {
   if (trimmed.length === 0) return { action: "reject-empty" };
   if (trimmed === input.originalTitle) return { action: "noop" };
   return { action: "commit", title: trimmed };
+}
+
+const selectProjectMove = (shell: EnvironmentThreadShell | null) =>
+  shell === null || shell.archivedAt !== null || !threadCanChangeProject(shell)
+    ? "unavailable"
+    : threadRuntimeCanArchive(shell.runtime)
+      ? "ready"
+      : "running";
+
+/** Opens the thread menu's "Move to project…" picker from beside the project name. */
+function MoveToProjectButton({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const gt = useGT();
+  const permitted = useAtomValue(canMoveThreadWorkspaceAtom(threadRef.environmentId));
+  const move = useQuietThreadShellSelector(threadRef, selectProjectMove);
+  if (!permitted || move === "unavailable") return null;
+  const label = gt`Move to project…`;
+  const blocked =
+    move === "running" ? gt`Finish or stop the current turn to move this thread.` : undefined;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          size="icon-micro"
+          variant="ghost-muted"
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-disabled={blocked !== undefined || undefined}
+          aria-description={blocked}
+          onClick={
+            blocked === undefined
+              ? () => openThreadWorkspaceDialog(threadRef, "project")
+              : undefined
+          }
+        />
+      }
+      label={blocked ?? label}
+    >
+      <ChevronDownIcon />
+    </SharedTooltipTrigger>
+  );
 }
 
 export const ChatHeader = memo(function ChatHeader({
@@ -343,26 +390,30 @@ export const ChatHeader = memo(function ChatHeader({
                   {projectLabel}
                 </SharedTooltipTrigger>
               ) : (
-                <SharedTooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      aria-label={gt`New thread in ${{ project: activeProjectName }}`}
-                      onClick={onNewThreadInProject}
-                      className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      data-abandons-rename
-                    />
-                  }
-                  label={
-                    <>
-                      <T>
-                        New thread in <Var>{activeProjectName}</Var>
-                      </T>
-                    </>
-                  }
-                >
-                  {projectLabel}
-                </SharedTooltipTrigger>
+                // One wrapper, since the collapse measurement reads only the item's first child.
+                <span className="inline-flex min-w-0 max-w-full items-center gap-0.5">
+                  <SharedTooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label={gt`New thread in ${{ project: activeProjectName }}`}
+                        onClick={onNewThreadInProject}
+                        className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        data-abandons-rename
+                      />
+                    }
+                    label={
+                      <>
+                        <T>
+                          New thread in <Var>{activeProjectName}</Var>
+                        </T>
+                      </>
+                    }
+                  >
+                    {projectLabel}
+                  </SharedTooltipTrigger>
+                  {isServerThread ? <MoveToProjectButton threadRef={activeThreadRef} /> : null}
+                </span>
               )}
             </WorkspaceBreadcrumbItem>
             <WorkspaceBreadcrumbSeparator>

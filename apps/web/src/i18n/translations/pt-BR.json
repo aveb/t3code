@@ -4418,6 +4418,7 @@
   "f8f53a7be3e36bb7": ["Mudar para", " ", { "i": 1, "v": "v" }],
   "bb5a5ea74c0d66a4": "Fast e Ultrafast não estão disponíveis com esta conexão do ChatGPT. Use um login existente do Codex CLI para as opções de velocidade que sua conta permite.",
   "5c0eb4217bb673bd": "Usando o plano do ChatGPT",
+  "23b6ab16fada5660": "Conclua ou pare o turno atual para mover esta thread.",
   "5ccdfad88d67abce": "Trilha da thread",
   "e250dd3ecc9f364a": ["Abrir a thread principal: ", ["title"]],
   "8db02b98d4297404": ["Ações da thread ", ["title"]],
