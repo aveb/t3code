@@ -4624,6 +4624,7 @@
   "f8f53a7be3e36bb7": ["Wechseln zu", " ", { "i": 1, "v": "v" }],
   "bb5a5ea74c0d66a4": "Fast und Ultrafast sind mit dieser ChatGPT-Verbindung nicht verfügbar. Verwende ein vorhandenes Codex-CLI-Login für die Geschwindigkeitsoptionen, die dein Konto unterstützt.",
   "5c0eb4217bb673bd": "ChatGPT-Abo wird verwendet",
+  "23b6ab16fada5660": "Beende oder stoppe die aktuelle Runde, um diesen Thread zu verschieben.",
   "5ccdfad88d67abce": "Thread-Pfad",
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
